@@ -122,6 +122,14 @@ def main():
     if "processing_class" not in inspect.signature(SFTTrainer.__init__).parameters:
         kw["tokenizer"] = kw.pop("processing_class")
     trainer = SFTTrainer(**kw)
+    # The LoRA weights must be float32 for fp16 mixed precision on a T4: the base config is
+    # bfloat16, and fp16 gradient scaling cannot unscale bfloat16 gradients.
+    n_cast = 0
+    for _, p in trainer.model.named_parameters():
+        if p.requires_grad and p.dtype != torch.float32:
+            p.data = p.data.float()
+            n_cast += 1
+    print(f"trainable tensors cast to float32: {n_cast}", flush=True)
 
     t0 = time.time()
     trainer.train()
