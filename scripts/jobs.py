@@ -118,6 +118,7 @@ def main():
             todo.append(j)
     slots = [g for g in a.gpus.split(",") for _ in range(a.per_gpu)]
     running: dict[int, tuple] = {}
+    retries: dict = {}
     t_all = time.time()
     while todo or running:
         for slot, (p, job, t0, lf) in list(running.items()):
@@ -125,8 +126,16 @@ def main():
                 lf.close()
                 ok = p.returncode == 0
                 log(f"{'DONE' if ok else 'FAILED'} {job.stem} in {(time.time() - t0) / 60:.1f} min (rc={p.returncode})")
-                sync(a.sync, job)
                 del running[slot]
+                if ok:
+                    sync(a.sync, job)
+                elif retries.get(job, 0) < 2:   # e.g. CUDA out of memory: try again later
+                    retries[job] = retries.get(job, 0) + 1
+                    (ROOT / "logs" / f"{job.stem}.lock").unlink(missing_ok=True)
+                    todo.append(job)
+                    log(f"requeued {job.stem} (retry {retries[job]})")
+                else:
+                    sync(a.sync, job)
         if (ROOT / "logs" / "train.failed").exists():
             for j in [j for j in todo if j.ad != "A0"]:
                 log(f"drop (training failed): {j.stem}")
@@ -152,7 +161,8 @@ def main():
                 break
             if job is None:
                 continue
-            env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu, PYTHONWARNINGS="ignore", **dict(job.env))
+            env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu, PYTHONWARNINGS="ignore",
+                       PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True", **dict(job.env))
             lf = open(ROOT / "logs" / f"{job.stem}.log", "w")
             p = subprocess.Popen(cmd_for(job, a.adapter_path), cwd=ROOT, env=env, stdout=lf, stderr=subprocess.STDOUT)
             running[slot] = (p, job, time.time(), lf)

@@ -125,7 +125,7 @@ def main():
             shutil.copy2(f, OUT / f)
     t1 = threading.Thread(target=gpu1_chain, daemon=True)
     t1.start()
-    t0 = threading.Thread(target=sched, args=("0", A0 + A1, 9.0, "sched_gpu0.log", 3), daemon=True)
+    t0 = threading.Thread(target=sched, args=("0", A0 + A1, 9.0, "sched_gpu0.log", 2), daemon=True)
     t0.start()
     say("started: GPU1 training chain, GPU0 scheduler")
     seen = {}
