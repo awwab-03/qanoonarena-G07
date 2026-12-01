@@ -6,6 +6,8 @@
     answer, info = bot.respond("demo", 1, "Which section of the PPC defines theft?")
     print(answer.display())
 """
+from __future__ import annotations
+
 from harness.backends import make_backend
 from harness.common import load_config
 
