@@ -1,0 +1,181 @@
+% =====================================================================
+% QanoonArena - AI-4016 Assignment 3 - Step 6 paper section template
+% Copy to report/section.tex, fill in, and compile:  pdflatex section.tex
+% Keep the headings, table layouts and macros: your section is merged
+% into the class paper as it is. Limit: 3 pages plus appendix.
+% =====================================================================
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}          % Times
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+
+% ---- fill these in ---------------------------------------------------
+\newcommand{\groupid}{G07}
+\newcommand{\memtype}{M3 (timeline graph memory)}
+\newcommand{\traintype}{A1 (QLoRA SFT)}
+\newcommand{\members}{Awwab Aamir (i220971)}
+% ----------------------------------------------------------------------
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{QanoonArena: \memtype{} with \traintype{}\\[2pt]\large Group \groupid{}}
+\author{\members}
+\date{AI-4016 Agentic AI, Fall 2026, FAST-NUCES Islamabad}
+
+\begin{document}
+\maketitle
+
+\section{Method}
+\label{sec:\groupid-method}
+
+\subsection{Memory}
+Our memory is a small directed graph per conversation whose edges carry time. Nodes are the
+\emph{matter}, ISO-normalised \emph{dates}, \emph{parties}, the matter's \emph{topic},
+\emph{law} nodes (statute sections), \emph{case} nodes (SHC judgments), \emph{missing}-law
+nodes (a section or Act the user names that is not in the corpus) and short evidence
+\emph{notes}. Edges are \texttt{occurred\_on}, \texttt{involves}, \texttt{about},
+\texttt{matches} (topic $\rightarrow$ section whose title covers $\geq$75\% of its content words),
+\texttt{asked\_about}, \texttt{has\_note} and \texttt{amended\_by}; each edge stores the turn it was
+learned in and, after a correction, the turn it stopped being true.
+
+\textbf{Write} (node \texttt{memory\_write}, after every answer): rules extract dates (four
+formats, ``not 3 March'' is ignored), parties, the topic (``a matter about \ldots''), section
+references resolved to corpus ids with the Act named nearby (or the Act in focus), case names
+and numbers, and laws that are not in the corpus. Law and case nodes are enriched from corpus
+metadata only: the official amendment notes with their years (the most recent amendment is the
+one with the latest year), and a judgment's court, decision date, outcome label and closing
+words. Never written: retrieved chunks, BM25 results, the bot's answer text and ungrounded
+citations; the bot's grounded citations are kept only as a weak \texttt{discussed} edge.
+\textbf{Corrections} (a cue such as ``sorry''/``actually''/``I meant'', or a new date for the
+matter) close the old edge and open a new one, so memory reports the corrected value and that the
+earlier value is no longer valid.
+
+\textbf{Read} (node \texttt{memory\_read}, before retrieval): the live graph is rendered as short
+lines in priority order---(0) laws, cases and missing laws named in the current question;
+(1) laws referred back to (``this section''), with their dated amendment timeline and, when the
+matter has a date, which amendments were made before/after it; the topic with its matching
+sections; the matter date; (2) parties; (3) other earlier laws; (4) notes---and lines are added
+until the fixed 768-token budget is full (in practice 35--135 tokens). The ids shown count as
+``seen'' for grounding, and ``Act + section + title'' of the section in focus is added to the
+retrieval hint so the fixed BM25 retriever returns it again. \texttt{--memory M0} switches the
+graph off with nothing else changed. Full rules and three traced examples (including a
+correction) are in \texttt{MEMORY.md}.
+
+\subsection{Training}
+We fine-tune \texttt{Qwen3-4B-Instruct-2507} with QLoRA (4-bit NF4, double quantisation, fp16
+compute) on the training split built by \texttt{harness.build\_sft\_data} (1,851 gold turns of
+all five types, in the bot's exact M0 prompt format; \texttt{harness.leakage\_check}: no overlap).
+Because TRL cuts over-long examples from the end (which would delete the answer), examples longer
+than 2048 tokens have their lowest-ranked retrieved documents removed (never a gold-cited one);
+\todo{N trimmed, N dropped, N kept}. Hyper-parameters are exactly those of \texttt{config.yaml}:
+2 epochs, LoRA $r{=}16$, $\alpha{=}32$, dropout 0.05 on all attention and MLP projections,
+learning rate $2\times10^{-4}$ (cosine, 3\% warm-up), effective batch 8, completion-only loss,
+seed 13. Training took \todo{X} min on one Kaggle T4 (\todo{X} GPU-hours). Adapter:
+\todo{HF link}, hash \todo{hash}.
+
+\subsection{Citation monitor}
+Policy \emph{normalise, then drop}. A citation that is a near-miss of a real id the bot saw
+(\texttt{PPC 379}, \texttt{ppc-379}, \texttt{PPC-379\#2}, ``Section 379 PPC'') is rewritten to the
+corpus id; any citation that is still not in the corpus or was not seen this turn (retrieved or in
+memory) is removed. The answer text and the abstain flag are never changed: blocking the whole
+answer would also throw away answers whose text is right. Every decision (dropped ids, renamed
+ids, action) is written to the \texttt{cite\_check} span of the trace.
+
+\section{Results}
+\label{sec:\groupid-results}
+
+Table~\ref{tab:\groupid-main} gives the four versions on the practice set, the mean over the three
+fixed seeds, with 95\% bootstrap confidence intervals over conversations. Paste the rows printed
+by \texttt{python -m harness.summarize --group \groupid{} --split dev --latex}.
+
+\begin{table}[h]
+\centering\small
+\caption{Four versions of group \groupid{} on the practice set (mean of 3 seeds, 95\% CI).}
+\label{tab:\groupid-main}
+\begin{tabular}{lcccccr}
+\toprule
+Version & Score & Accuracy & Citation F1 & Abstain F1 & Memory recall & Tokens/turn \\
+\midrule
+M0+A0 & \todo{} & & & & & \\
+Mx+A0 & & & & & & \\
+M0+Ax & & & & & & \\
+Mx+Ax & & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Effects.} Memory effect: \todo{+x.xx [a, b]} points. Training effect: \todo{+x.xx [a, b]}
+points. Interaction: \todo{+x.xx [a, b]} points. \todo{One sentence each: do memory and training add up,
+overlap or interfere?}
+
+\begin{table}[h]
+\centering\small
+\caption{Ablation inside the memory variant (practice set, best adapter).}
+\label{tab:\groupid-ablation}
+\begin{tabular}{lccc}
+\toprule
+Setting & Score & Memory recall & Tokens/turn \\
+\midrule
+\todo{e.g. budget 256} & & & \\
+\todo{budget 768 (default)} & & & \\
+\todo{budget 1536} & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Cost of each version.}
+\label{tab:\groupid-cost}
+\begin{tabular}{lccc}
+\toprule
+Version & Latency p50 (ms) & Latency p95 (ms) & Training GPU-hours \\
+\midrule
+M0+A0 & & & 0 \\
+Mx+A0 & & & 0 \\
+M0+Ax & & & \\
+Mx+Ax & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Analysis}
+\label{sec:\groupid-analysis}
+
+\begin{table}[h]
+\centering\small
+\caption{Labelled failures per version (codes E1 to E8, from \texttt{ERRORS.csv}).}
+\label{tab:\groupid-errors}
+\begin{tabular}{lcccccccc}
+\toprule
+Version & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8 \\
+\midrule
+M0+A0 & & & & & & & & \\
+Mx+Ax & & & & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\todo{What the interaction and the failure counts tell you. Then two annotated traces, turn by turn:
+one success and one failure. Quote the memory read/write and the citations from the trace.}
+
+\section{Limitations and ethics}
+\todo{What the system must not be used for; where it was wrong in ways a lay user could not detect;
+every deviation from the fixed controls (or ``None'').}
+
+\section*{Contributions}
+\begin{itemize}[leftmargin=*,nosep]
+\item \todo{Member One: what they built, ran and wrote.}
+\item \todo{Member Two: ...}
+\item \todo{Member Three: ...}
+\end{itemize}
+
+\appendix
+\section{Appendix}
+\todo{Optional: extra tables, prompts by hash, more traces.}
+
+\end{document}
