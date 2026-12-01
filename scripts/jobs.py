@@ -73,6 +73,12 @@ def is_done(job: Job, sync_dir: str) -> bool:
 
 
 def sync(sync_dir: str, job: Job) -> None:
+    if os.environ.get("G07_HF_SYNC") == "1":   # also keep a copy on Hugging Face (survives restarts)
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import hfsync
+        files = list((ROOT / "results").glob(job.stem + ".*")) + list((ROOT / "traces").glob(job.stem + "_*.jsonl"))
+        files += [ROOT / "logs" / f"{job.stem}.log"]
+        hfsync.push(files, f"finished {job.stem}")
     if not sync_dir:
         return
     dst = Path(sync_dir)

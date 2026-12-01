@@ -115,7 +115,8 @@ def main():
                      learning_rate=T["learning_rate"], per_device_train_batch_size=1,
                      gradient_accumulation_steps=8, lr_scheduler_type="cosine", warmup_ratio=0.03,
                      logging_steps=10, save_strategy="no", fp16=True, bf16=False,
-                     gradient_checkpointing=True, max_length=T["max_seq_len"], completion_only_loss=True,
+                     gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
+                     max_length=T["max_seq_len"], completion_only_loss=True,
                      seed=SEED, report_to="none", max_steps=a.max_steps)
     kw = dict(model=model, args=args, train_dataset=ds, processing_class=tok, peft_config=lora)
     if "processing_class" not in inspect.signature(SFTTrainer.__init__).parameters:
