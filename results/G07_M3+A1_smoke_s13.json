@@ -1,0 +1,31 @@
+{
+  "run_id": "G07_M3+A1_smoke_s13_20261202-095305",
+  "group_id": "G07",
+  "config": "M3+A1",
+  "memory": "M3",
+  "adapter": "A1",
+  "seed": 13,
+  "split": "smoke",
+  "config_hash": "f1c935f7080e",
+  "adapter_hash": "b606d3446db6",
+  "backend": "hf",
+  "prompt_hash": "20043fdea53f",
+  "corpus_hash": "6e449a2a1669",
+  "n_sessions": 30,
+  "wall_clock_s": 1117.0,
+  "python": "3.13.16",
+  "summary": {
+    "score": 95.67,
+    "accuracy": 0.9,
+    "citation_f1": 0.9583,
+    "abstain_f1": 1.0,
+    "memory_recall": 1.0,
+    "efficiency": 1.0,
+    "tokens_per_turn": 1451.1,
+    "latency_p50_ms": 13584,
+    "latency_p95_ms": 26738,
+    "ungrounded_rate": 0,
+    "n_turns": 30
+  },
+  "warning": ""
+}
