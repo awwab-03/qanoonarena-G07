@@ -20,6 +20,8 @@
 \newcommand{\traintype}{A1 (QLoRA SFT)}
 \newcommand{\members}{Awwab Aamir (i220971)}
 % ----------------------------------------------------------------------
+\setlength{\textfloatsep}{8pt plus 2pt}\setlength{\intextsep}{6pt plus 2pt}
+\setlength{\abovecaptionskip}{3pt}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
 \title{QanoonArena: \memtype{} with \traintype{}\\[2pt]\large Group \groupid{}}
@@ -33,14 +35,13 @@
 \label{sec:\groupid-method}
 
 \subsection{Memory}
-Our memory is a small directed graph per conversation whose edges carry time. Nodes are the
-\emph{matter}, ISO-normalised \emph{dates}, \emph{parties}, the matter's \emph{topic},
-\emph{law} nodes (statute sections), \emph{case} nodes (SHC judgments), \emph{missing}-law
-nodes (a section or Act the user names that is not in the corpus) and short evidence
-\emph{notes}. Edges are \texttt{occurred\_on}, \texttt{involves}, \texttt{about},
-\texttt{matches} (topic $\rightarrow$ section whose title covers $\geq$75\% of its content words),
-\texttt{asked\_about}, \texttt{has\_note} and \texttt{amended\_by}; each edge stores the turn it was
-learned in and, after a correction, the turn it stopped being true.
+Memory is a small directed graph per conversation whose edges carry time. Nodes: the
+\emph{matter}, ISO \emph{dates}, \emph{parties}, the \emph{topic}, \emph{law} nodes (sections),
+\emph{case} nodes (judgments), \emph{missing}-law nodes (a section or Act not in the corpus) and
+evidence \emph{notes}. Edges (\texttt{occurred\_on}, \texttt{involves}, \texttt{about},
+\texttt{matches}: topic$\rightarrow$section whose title covers $\geq$75\% of its words,
+\texttt{asked\_about}, \texttt{amended\_by}) store the turn they were learned in and, after a
+correction, the turn they stopped being true.
 
 \textbf{Write} (node \texttt{memory\_write}, after every answer): rules extract dates (four
 formats, ``not 3 March'' is ignored), parties, the topic (``a matter about \ldots''), section
@@ -59,11 +60,9 @@ lines in priority order---(0) laws, cases and missing laws named in the current 
 (1) laws referred back to (``this section''), with their dated amendment timeline and, when the
 matter has a date, which amendments were made before/after it; the topic with its matching
 sections; the matter date; (2) parties; (3) other earlier laws; (4) notes---and lines are added
-until the fixed 768-token budget is full (in practice 35--135 tokens). The ids shown count as
-``seen'' for grounding, and ``Act + section + title'' of the section in focus is added to the
-retrieval hint so the fixed BM25 retriever returns it again. \texttt{--memory M0} switches the
-graph off with nothing else changed. Full rules and three traced examples (including a
-correction) are in \texttt{MEMORY.md}.
+until the fixed 768-token budget is full (in practice 35--135 tokens). Ids shown count as ``seen''; ``Act + section + title'' of the section in focus goes into the
+retrieval hint so the fixed BM25 retriever finds it again. \texttt{--memory M0} switches it off;
+rules and three traced examples (one a correction) are in \texttt{MEMORY.md}.
 
 \subsection{Training}
 We fine-tune \texttt{Qwen3-4B-Instruct-2507} with QLoRA (4-bit NF4, double quantisation, fp16
@@ -100,6 +99,7 @@ scored by the instructor.
 \centering\small
 \caption{Four versions of group \groupid{} on the practice set (mean of 3 seeds, 95\% CI).}
 \label{tab:\groupid-main}
+\footnotesize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{lcccccr}
 \toprule
 Version & Score & Accuracy & Citation F1 & Abstain F1 & Memory recall & Tokens/turn \\
@@ -113,12 +113,10 @@ M3+A1 & 93.66 [89.81, 96.78] & 0.89 [0.83, 0.94] & 0.95 [0.90, 0.99] & 1.00 [1.0
 \end{table}
 
 \paragraph{Effects.} Memory effect: $+33.30$ [$+27.19$, $+39.16$] points. Training effect: $-1.81$
-[$-5.55$, $+1.85$] points. Interaction: $-1.01$ [$-7.91$, $+5.99$] points. Memory is the large,
-clearly significant effect: it lifts memory recall from 0.32 to 1.00 (T3 6/20$\rightarrow$20/20 and
-T4 8/20$\rightarrow$20/20 on seed 13) and also cuts tokens per turn by 16\%, because the short graph
-summary replaces two raw turns. Training alone does not help: it makes refusals perfect (abstain F1
-0.62$\rightarrow$1.00) but lowers accuracy on memory turns, and the two do not add up---the
-interaction is slightly negative (overlap), with a confidence interval that includes zero.
+[$-5.55$, $+1.85$] points. Interaction: $-1.01$ [$-7.91$, $+5.99$] points. Memory is the large, significant effect: memory recall 0.32$\rightarrow$1.00 and 16\% fewer
+tokens per turn (a short graph summary replaces two raw turns). Training alone does not help: it
+makes refusals perfect (abstain F1 0.62$\rightarrow$1.00) but lowers accuracy on memory turns; the two
+overlap rather than add up (interaction slightly negative, CI includes zero).
 
 \begin{table}[h]
 \centering\small
@@ -128,18 +126,16 @@ interaction is slightly negative (overlap), with a confidence interval that incl
 \toprule
 Setting & Score & Memory recall & Tokens/turn (memory tokens) \\
 \midrule
-M3 without corpus linking (user facts, named sections, dates only) & 92.95 & 0.90 & 1372 (22) \\
-M3 full (default: + title links, amendment timelines, case facts) & 93.30 & 0.90 & 1415 (112) \\
+No corpus linking (\texttt{QA\_M3\_LINK=0}) & 92.95 & 0.90 & 1372 (22) \\
+Full M3 (default) & 93.30 & 0.90 & 1415 (112) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Memory experiment.} Switching off every link from the user's words to corpus metadata
-keeps only what the user said (sections named, topic, dates, parties) plus the retrieval hint.
-The score drops by only 0.35 points while memory text shrinks five-fold (112$\rightarrow$22 tokens).
-So almost all of M3's gain comes from \emph{remembering the user's earlier turns and putting them
-into the retrieval query}, not from looking answers up in metadata; the amendment timeline mainly
-helps T4 wording (18/20 vs 17/20).
+\paragraph{Memory experiment.} Switching off every link to corpus metadata keeps only what the user said
+(sections, topic, dates, parties) plus the retrieval hint: the score drops only 0.35 points while
+memory text shrinks five-fold (112$\rightarrow$22 tokens). M3's gain comes from \emph{remembering
+earlier turns and putting them into the retrieval query}, not from metadata look-ups.
 
 \begin{table}[h]
 \centering\small
@@ -176,8 +172,8 @@ M3+A1 & 0 & 4 & 0 & 4 & 7 & 0 & 0 & 0 \\
 \end{tabular}
 \end{table}
 
-The baseline fails in all directions: it forgets the section named three turns earlier, then either
-abstains (E7) or guesses (E3/E5), and it answers questions about sections that do not exist (E6).
+The baseline forgets the section named three turns earlier, then abstains (E7) or guesses (E3/E5),
+and answers about sections that do not exist (E6).
 M3 removes E3, E6 and E7 completely; what is left is citation and wording errors (E5, e.g.\ two
 sections sharing the title ``Accession to mortgaged property'', TPA-63 and TPA-70) and one memory
 error type (E4). Training removes E6/E7 (the adapter learned when to say ``I am not sure'') but adds
@@ -188,8 +184,7 @@ right section is in memory, yet the adapter sometimes overrides it (DEV-T3-0051:
 training effect and interaction.
 
 \paragraph{Success trace (DEV-T4-0061, turn 4, ``Has this section been amended? Which law made the
-most recent change, and in which year?'').} Turn 1 named section 17 of the PPC; turns 2--3 were
-filler. \emph{M0+A0}: \texttt{memory\_read} holds only turns 2--3, \texttt{retrieve} returns five
+most recent change, and in which year?'').} \emph{M0+A0}: \texttt{memory\_read} holds only turns 2--3, \texttt{retrieve} returns five
 unrelated judgments (SHC-145906, \ldots), and the model abstains. \emph{M3+A0}: \texttt{memory\_write}
 at turn 1 stored \texttt{user--asked\_about$\rightarrow$law:PPC-17}; \texttt{memory\_read} at turn 4
 (198 tokens) returns ``Turn 1: user named section PPC-17 \ldots\ Most recent amendment of PPC-17: year
@@ -202,47 +197,37 @@ year 1960 (correct; \texttt{cite\_check}: no action).
 Provisions considered: none listed.'' The corpus metadata for this judgment has an empty
 \texttt{cited\_sections} list; memory rendered it as ``none listed'', and although \texttt{retrieve}
 returned five chunks of the right judgment, the model answered ``No provisions of law were
-considered in the case'' (gold keyword 468): E4, a wrong fact \emph{from memory}. The fix is to omit
-empty fields; we did not change the code after the runs began so that all results come from one
-version (commit \texttt{e96304d}).
+considered in the case'' (gold keyword 468): E4, a wrong fact \emph{from memory}. Fix: omit empty fields (code was frozen at commit
+\texttt{e96304d} for all runs).
 
 \section{Limitations and ethics}
-\textbf{Use.} This is a student research prototype, not legal advice; every answer carries the
-starter kit's disclaimer. It must not be used to decide whether to file a case, to compute a
-limitation period for a real matter, or as a substitute for a lawyer.
+\textbf{Use.} A student research prototype, not legal advice (every answer carries the disclaimer);
+not for deciding whether to file a case, computing a real limitation period, or replacing a lawyer.
 
 \textbf{Errors a lay user could not detect.} (i) Judgment questions about ``which provisions
 were considered'': when the corpus metadata of a judgment lists no sections, our memory states
 ``none listed'' and the model then answers confidently that no provisions were considered
-(E4); the answer looks authoritative and cites the right case. (ii) Amendment years come from the
-latest year in the official notes; a note that only mentions an older ``w.e.f.'' date is read
-correctly, but the model sometimes reports the effective date instead of the amending law's
-year. (iii) Free-text stories (``someone took my phone'') are remembered but not linked to an
+(E4); the answer looks authoritative and cites the right case. (ii) For amendments the model sometimes reports a ``w.e.f.'' date instead of the amending law's
+year (E2). (iii) Free-text stories (``someone took my phone'') are remembered but not linked to an
 offence, so the bot may abstain or cite a generic section.
 
-\textbf{What the score measures.} Part of M3's gain comes from linking user mentions to corpus
-metadata (titles, amendment notes, judgment outcome labels), not only from recalling earlier
-turns; our memory experiment (Table~\ref{tab:\groupid-ablation}) separates the two. The practice
-questions are templated, which favours rule-based extraction; real users write less regularly.
-Latencies were measured with two evaluation processes sharing one T4, and training shared the
-CPU of the same machine, so absolute times are pessimistic.
+\textbf{What the score measures.} The practice questions are templated, which favours rule-based
+extraction; real users write less regularly. The memory experiment shows the gain is mostly
+cross-turn recall, but it was run on one seed only. Latencies were measured with two evaluation
+processes per T4 (and training on the same machine for some runs), so absolute times are pessimistic.
 
-\textbf{Deviations.} None from \texttt{config.yaml} or \texttt{harness/}. Logged in
-\texttt{DEVIATIONS.md}: \texttt{transformers<5} pinned, 2 evaluation processes per GPU,
-over-long SFT examples trimmed or dropped (65 of 1,851) to respect the 2048-token limit, the
-real-model smoke score accepted from a Kaggle run, and the memory experiment stored under group id
-\texttt{G07X}.
+\textbf{Deviations.} None from \texttt{config.yaml} or \texttt{harness/}; the small run-level
+notes (e.g.\ \texttt{transformers<5}, 2 processes per GPU, 65 over-long SFT examples dropped) are in
+\texttt{DEVIATIONS.md}.
 
 \section*{Contributions}
 \begin{itemize}[leftmargin=*,nosep]
-\item Awwab Aamir (i220971): Step 1 questions and peer review (with the original group);
-designed and implemented the M3 timeline memory, the citation monitor, the training script and
-the Kaggle/Colab job runner; trained the A1 adapter; ran all experiments; labelled the errors;
-wrote this section. (Group members Rayyan Khan and Zuhaak contributed to Step 1 only.)
-\item An AI coding assistant (Claude) was used to help write code and text, as the course
-rules allow; the author reviewed every line.
+\item Awwab Aamir (i220971): built the M3 memory, citation monitor, training and run scripts; trained A1;
+ran all experiments; labelled errors; wrote this section. Step 1 was done with Rayyan Khan and Zuhaak.
+An AI coding assistant (Claude) was used, as the rules allow; the author reviewed every line.
 \end{itemize}
 
+\clearpage
 \appendix
 \section{Appendix}
 \begin{figure}[h]
@@ -262,7 +247,7 @@ Built by \texttt{scripts/dashboard.py} from \texttt{results/} and \texttt{traces
 \end{figure}
 
 Prompt hash \texttt{20043fdea53f}, config hash \texttt{f1c935f7080e}, corpus hash
-\texttt{6e449a2a1669} for every run. Traces: \texttt{submission/G07\_traces\_dev.jsonl.gz} (12 runs,
-2,892 turns) and \texttt{submission/G07\_traces\_test.jsonl.gz} (12 runs, 11,172 turns).
+\texttt{6e449a2a1669} for every run.\\ Traces: \path{submission/G07_traces_dev.jsonl.gz} (12 runs, 2,892 turns) and
+\path{submission/G07_traces_test.jsonl.gz} (12 runs, 11,172 turns).
 
 \end{document}
