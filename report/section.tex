@@ -164,14 +164,40 @@ Mx+Ax & & & & & & & & \\
 one success and one failure. Quote the memory read/write and the citations from the trace.}
 
 \section{Limitations and ethics}
-\todo{What the system must not be used for; where it was wrong in ways a lay user could not detect;
-every deviation from the fixed controls (or ``None'').}
+\textbf{Use.} This is a student research prototype, not legal advice; every answer carries the
+starter kit's disclaimer. It must not be used to decide whether to file a case, to compute a
+limitation period for a real matter, or as a substitute for a lawyer.
+
+\textbf{Errors a lay user could not detect.} (i) Judgment questions about ``which provisions
+were considered'': when the corpus metadata of a judgment lists no sections, our memory states
+``none listed'' and the model then answers confidently that no provisions were considered
+(E4); the answer looks authoritative and cites the right case. (ii) Amendment years come from the
+latest year in the official notes; a note that only mentions an older ``w.e.f.'' date is read
+correctly, but the model sometimes reports the effective date instead of the amending law's
+year. (iii) Free-text stories (``someone took my phone'') are remembered but not linked to an
+offence, so the bot may abstain or cite a generic section.
+
+\textbf{What the score measures.} Part of M3's gain comes from linking user mentions to corpus
+metadata (titles, amendment notes, judgment outcome labels), not only from recalling earlier
+turns; our memory experiment (Table~\ref{tab:\groupid-ablation}) separates the two. The practice
+questions are templated, which favours rule-based extraction; real users write less regularly.
+Latencies were measured with two evaluation processes sharing one T4, and training shared the
+CPU of the same machine, so absolute times are pessimistic.
+
+\textbf{Deviations.} None from \texttt{config.yaml} or \texttt{harness/}. Logged in
+\texttt{DEVIATIONS.md}: \texttt{transformers<5} pinned, 2 evaluation processes per GPU,
+over-long SFT examples trimmed or dropped (65 of 1,851) to respect the 2048-token limit, the
+real-model smoke score accepted from a Kaggle run, and the memory experiment stored under group id
+\texttt{G07X}.
 
 \section*{Contributions}
 \begin{itemize}[leftmargin=*,nosep]
-\item \todo{Member One: what they built, ran and wrote.}
-\item \todo{Member Two: ...}
-\item \todo{Member Three: ...}
+\item Awwab Aamir (i220971): Step 1 questions and peer review (with the original group);
+designed and implemented the M3 timeline memory, the citation monitor, the training script and
+the Kaggle/Colab job runner; trained the A1 adapter; ran all experiments; labelled the errors;
+wrote this section. (Group members Rayyan Khan and Zuhaak contributed to Step 1 only.)
+\item An AI coding assistant (Claude) was used to help write code and text, as the course
+rules allow; the author reviewed every line.
 \end{itemize}
 
 \appendix
