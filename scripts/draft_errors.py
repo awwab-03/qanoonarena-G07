@@ -39,6 +39,13 @@ def classify(row, gold, pred, cfg):
     fam = row["family"]
     if row["parse_ok"] == "0":
         return "E8", "", "reply was not valid JSON"
+    if gold.get("memory_dependent") and not (gc & seen) and not gold.get("abstain"):
+        code = "E3" if cfg.startswith("M0") else "E4"
+        sec = "E7" if ans.get("abstain") else ("E5" if cites else "")
+        return code, sec, f"needed turn {gold.get('depends_on_turns')}; gold {sorted(gc)} never seen; {'said not sure' if ans.get('abstain') else 'answered ' + str(sorted(cites) or 'without citation')}"
+    import re as _re
+    if fam == "T2" and cfg.startswith("M3") and _re.search(r"no provisions|not (explicitly )?(listed|mentioned|specified)", ans.get("answer", ""), _re.I):
+        return "E4", "", "memory said 'Provisions considered: none listed' (empty corpus metadata) and the model trusted it over the judgment text"
     if gold.get("abstain") and not ans.get("abstain"):
         sec = "E5" if cites else ""
         return "E6", sec, f"answered instead of abstaining; cited {sorted(cites) or 'nothing'}"
@@ -86,8 +93,13 @@ def main():
     share = max(1, a.n // max(1, len(by_cfg)))
     for cfg, rows in sorted(by_cfg.items()):
         rng.shuffle(rows)
+        seen_s, first, repeat = set(), [], []
+        for r in rows:   # prefer different conversations; repeats of the same one (other seeds) last
+            (repeat if r[2] in seen_s else first).append(r)
+            seen_s.add(r[2])
+        rows = first + repeat
         fams = defaultdict(list)
-        for r in rows:
+        for r in reversed(rows):
             fams[r[7]].append(r)
         out = []
         while len(out) < share and any(fams.values()):

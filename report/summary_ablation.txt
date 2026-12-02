@@ -1,0 +1,4 @@
+config                        score                   accuracy                citation_f1                 abstain_f1              memory_recall            tokens_per_turn
+M3+A1      92.950 [ 88.660, 96.390]    0.870 [  0.800,  0.930]    0.950 [  0.899,  0.988]    1.000 [  1.000,  1.000]    0.900 [  0.805,  0.978] 1372.300 [1289.900,1460.500]
+seeds per config: {'M3+A1': [13]}
+(effects are shown once all four versions have results)

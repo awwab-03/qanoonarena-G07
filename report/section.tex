@@ -71,11 +71,11 @@ compute) on the training split built by \texttt{harness.build\_sft\_data} (1,851
 all five types, in the bot's exact M0 prompt format; \texttt{harness.leakage\_check}: no overlap).
 Because TRL cuts over-long examples from the end (which would delete the answer), examples longer
 than 2048 tokens have their lowest-ranked retrieved documents removed (never a gold-cited one);
-\todo{N trimmed, N dropped, N kept}. Hyper-parameters are exactly those of \texttt{config.yaml}:
+1,611 fitted as built, 175 were trimmed and 65 dropped, leaving 1,786 examples (448 optimiser steps). Hyper-parameters are exactly those of \texttt{config.yaml}:
 2 epochs, LoRA $r{=}16$, $\alpha{=}32$, dropout 0.05 on all attention and MLP projections,
 learning rate $2\times10^{-4}$ (cosine, 3\% warm-up), effective batch 8, completion-only loss,
-seed 13. Training took \todo{X} min on one Kaggle T4 (\todo{X} GPU-hours). Adapter:
-\todo{HF link}, hash \todo{hash}.
+seed 13. Training took 322 min on one Kaggle T4 (5.37 GPU-hours; loss 1.26$\rightarrow$0.12, Fig.~\ref{fig:\groupid-loss}). LoRA weights are kept in float32 because fp16 gradient scaling cannot unscale the bfloat16 weights the base config would give them. Adapter:
+\url{https://huggingface.co/AwwabAamir/qanoonarena-G07-A1}, hash \texttt{a17e86fd11d7}.
 
 \subsection{Citation monitor}
 Policy \emph{normalise, then drop}. A citation that is a near-miss of a real id the bot saw
@@ -88,9 +88,13 @@ ids, action) is written to the \texttt{cite\_check} span of the trace.
 \section{Results}
 \label{sec:\groupid-results}
 
-Table~\ref{tab:\groupid-main} gives the four versions on the practice set, the mean over the three
-fixed seeds, with 95\% bootstrap confidence intervals over conversations. Paste the rows printed
-by \texttt{python -m harness.summarize --group \groupid{} --split dev --latex}.
+Table~\ref{tab:\groupid-main} gives the four versions on the practice set (100 scored turns, 241
+turns in all), the mean over the three fixed seeds (13, 42, 2026), with 95\% bootstrap confidence
+intervals over conversations, exactly as printed by
+\texttt{python -m harness.summarize --group \groupid{} --split dev --latex}. All 24 required runs
+(4 versions $\times$ 3 seeds on the practice set and on the 371-conversation secret test) were
+produced with the \texttt{hf} backend on Kaggle and Colab T4 GPUs; the secret-test answers are
+scored by the instructor.
 
 \begin{table}[h]
 \centering\small
@@ -100,45 +104,55 @@ by \texttt{python -m harness.summarize --group \groupid{} --split dev --latex}.
 \toprule
 Version & Score & Accuracy & Citation F1 & Abstain F1 & Memory recall & Tokens/turn \\
 \midrule
-M0+A0 & \todo{} & & & & & \\
-Mx+A0 & & & & & & \\
-M0+Ax & & & & & & \\
-Mx+Ax & & & & & & \\
+M0+A0 & 62.36 [55.08, 69.36] & 0.65 [0.56, 0.74] & 0.52 [0.42, 0.63] & 0.62 [0.46, 0.74] & 0.32 [0.20, 0.46] & 1697 \\
+M3+A0 & \textbf{95.95} [93.18, 98.17] & 0.92 [0.86, 0.97] & 0.94 [0.88, 0.98] & 1.00 [1.00, 1.00] & 1.00 [1.00, 1.00] & 1428 \\
+M0+A1 & 60.92 [55.44, 66.31] & 0.55 [0.45, 0.64] & 0.50 [0.39, 0.61] & 1.00 [1.00, 1.00] & 0.12 [0.04, 0.20] & 1609 \\
+M3+A1 & 93.66 [89.81, 96.78] & 0.89 [0.83, 0.94] & 0.95 [0.90, 0.99] & 1.00 [1.00, 1.00] & 0.91 [0.82, 0.98] & 1415 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Effects.} Memory effect: \todo{+x.xx [a, b]} points. Training effect: \todo{+x.xx [a, b]}
-points. Interaction: \todo{+x.xx [a, b]} points. \todo{One sentence each: do memory and training add up,
-overlap or interfere?}
+\paragraph{Effects.} Memory effect: $+33.30$ [$+27.19$, $+39.16$] points. Training effect: $-1.81$
+[$-5.55$, $+1.85$] points. Interaction: $-1.01$ [$-7.91$, $+5.99$] points. Memory is the large,
+clearly significant effect: it lifts memory recall from 0.32 to 1.00 (T3 6/20$\rightarrow$20/20 and
+T4 8/20$\rightarrow$20/20 on seed 13) and also cuts tokens per turn by 16\%, because the short graph
+summary replaces two raw turns. Training alone does not help: it makes refusals perfect (abstain F1
+0.62$\rightarrow$1.00) but lowers accuracy on memory turns, and the two do not add up---the
+interaction is slightly negative (overlap), with a confidence interval that includes zero.
 
 \begin{table}[h]
 \centering\small
-\caption{Ablation inside the memory variant (practice set, best adapter).}
+\caption{Memory experiment: corpus linking switched off (\texttt{QA\_M3\_LINK=0}), M3+A1, practice set, seed 13.}
 \label{tab:\groupid-ablation}
 \begin{tabular}{lccc}
 \toprule
-Setting & Score & Memory recall & Tokens/turn \\
+Setting & Score & Memory recall & Tokens/turn (memory tokens) \\
 \midrule
-\todo{e.g. budget 256} & & & \\
-\todo{budget 768 (default)} & & & \\
-\todo{budget 1536} & & & \\
+M3 without corpus linking (user facts, named sections, dates only) & 92.95 & 0.90 & 1372 (22) \\
+M3 full (default: + title links, amendment timelines, case facts) & 93.30 & 0.90 & 1415 (112) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\paragraph{Memory experiment.} Switching off every link from the user's words to corpus metadata
+keeps only what the user said (sections named, topic, dates, parties) plus the retrieval hint.
+The score drops by only 0.35 points while memory text shrinks five-fold (112$\rightarrow$22 tokens).
+So almost all of M3's gain comes from \emph{remembering the user's earlier turns and putting them
+into the retrieval query}, not from looking answers up in metadata; the amendment timeline mainly
+helps T4 wording (18/20 vs 17/20).
+
 \begin{table}[h]
 \centering\small
-\caption{Cost of each version.}
+\caption{Cost of each version (practice set, mean of 3 seeds; two evaluation processes shared each T4).}
 \label{tab:\groupid-cost}
-\begin{tabular}{lccc}
+\begin{tabular}{lcccc}
 \toprule
-Version & Latency p50 (ms) & Latency p95 (ms) & Training GPU-hours \\
+Version & Latency p50 (ms) & Latency p95 (ms) & Tokens/turn (secret test) & Training GPU-hours \\
 \midrule
-M0+A0 & & & 0 \\
-Mx+A0 & & & 0 \\
-M0+Ax & & & \\
-Mx+Ax & & & \\
+M0+A0 & 14{,}779 & 34{,}905 & 1844 & 0 \\
+M3+A0 & 10{,}488 & 34{,}564 & 1685 & 0 \\
+M0+A1 & 13{,}149 & 24{,}801 & 1734 & 5.37 \\
+M3+A1 & 13{,}578 & 26{,}864 & 1633 & 5.37 (same adapter) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -148,20 +162,49 @@ Mx+Ax & & & \\
 
 \begin{table}[h]
 \centering\small
-\caption{Labelled failures per version (codes E1 to E8, from \texttt{ERRORS.csv}).}
+\caption{Labelled failures per version (60 failed turns from the practice-set runs, 15 per version, codes E1 to E8, from \texttt{ERRORS.csv}).}
 \label{tab:\groupid-errors}
 \begin{tabular}{lcccccccc}
 \toprule
 Version & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8 \\
 \midrule
-M0+A0 & & & & & & & & \\
-Mx+Ax & & & & & & & & \\
+M0+A0 & 1 & 1 & 1 & 0 & 5 & 3 & 4 & 0 \\
+M3+A0 & 0 & 0 & 0 & 5 & 10 & 0 & 0 & 0 \\
+M0+A1 & 2 & 2 & 5 & 0 & 6 & 0 & 0 & 0 \\
+M3+A1 & 0 & 4 & 0 & 4 & 7 & 0 & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\todo{What the interaction and the failure counts tell you. Then two annotated traces, turn by turn:
-one success and one failure. Quote the memory read/write and the citations from the trace.}
+The baseline fails in all directions: it forgets the section named three turns earlier, then either
+abstains (E7) or guesses (E3/E5), and it answers questions about sections that do not exist (E6).
+M3 removes E3, E6 and E7 completely; what is left is citation and wording errors (E5, e.g.\ two
+sections sharing the title ``Accession to mortgaged property'', TPA-63 and TPA-70) and one memory
+error type (E4). Training removes E6/E7 (the adapter learned when to say ``I am not sure'') but adds
+E2/E3/E5: SFT data is built with the M0 prompt, where the section needed for a T3/T4 answer is often
+\emph{not} in the prompt, so the adapter learned to name sections from its own weights. With M3 the
+right section is in memory, yet the adapter sometimes overrides it (DEV-T3-0051: answers ``section
+161'' for gold PPC-65; the monitor drops the ungrounded citation). This explains the negative
+training effect and interaction.
+
+\paragraph{Success trace (DEV-T4-0061, turn 4, ``Has this section been amended? Which law made the
+most recent change, and in which year?'').} Turn 1 named section 17 of the PPC; turns 2--3 were
+filler. \emph{M0+A0}: \texttt{memory\_read} holds only turns 2--3, \texttt{retrieve} returns five
+unrelated judgments (SHC-145906, \ldots), and the model abstains. \emph{M3+A0}: \texttt{memory\_write}
+at turn 1 stored \texttt{user--asked\_about$\rightarrow$law:PPC-17}; \texttt{memory\_read} at turn 4
+(198 tokens) returns ``Turn 1: user named section PPC-17 \ldots\ Most recent amendment of PPC-17: year
+1960, by \ldots\ Central Laws (Statute Reform) Ordinance, 1960'', the retrieval hint ``Pakistan Penal
+Code, 1860 section 17 Government'' brings PPC-17 to rank 1, and the answer cites [PPC-17] with the
+year 1960 (correct; \texttt{cite\_check}: no action).
+
+\paragraph{Failure trace (DEV-T2-0037, turn 1, ``\ldots\ which provisions of law were considered?'').}
+\texttt{memory\_read}: ``Case named in this question: [SHC-113356] \ldots\ Outcome: dismissed.
+Provisions considered: none listed.'' The corpus metadata for this judgment has an empty
+\texttt{cited\_sections} list; memory rendered it as ``none listed'', and although \texttt{retrieve}
+returned five chunks of the right judgment, the model answered ``No provisions of law were
+considered in the case'' (gold keyword 468): E4, a wrong fact \emph{from memory}. The fix is to omit
+empty fields; we did not change the code after the runs began so that all results come from one
+version (commit \texttt{e96304d}).
 
 \section{Limitations and ethics}
 \textbf{Use.} This is a student research prototype, not legal advice; every answer carries the
@@ -202,6 +245,24 @@ rules allow; the author reviewed every line.
 
 \appendix
 \section{Appendix}
-\todo{Optional: extra tables, prompts by hash, more traces.}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\linewidth]{sft_loss.png}
+\caption{SFT training loss (completion tokens only).}
+\label{fig:\groupid-loss}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{dashboard_overview.png}
+\caption{Dashboard (practice set, mean of 3 seeds, bars = min..max over seeds): composite score,
+tokens per turn, median latency, and wrong citations removed by the citation monitor per 100 turns.
+Built by \texttt{scripts/dashboard.py} from \texttt{results/} and \texttt{traces/}.}
+\label{fig:\groupid-dash}
+\end{figure}
+
+Prompt hash \texttt{20043fdea53f}, config hash \texttt{f1c935f7080e}, corpus hash
+\texttt{6e449a2a1669} for every run. Traces: \texttt{submission/G07\_traces\_dev.jsonl.gz} (12 runs,
+2,892 turns) and \texttt{submission/G07\_traces\_test.jsonl.gz} (12 runs, 11,172 turns).
 
 \end{document}

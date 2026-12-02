@@ -1,0 +1,61 @@
+config,seed,session_id,turn,code,secondary_code,note
+M0+A0,13,DEV-T1-0002,1,E5,,gold ['TPA-63'] was retrieved but bot cited ['TPA-70']
+M0+A0,13,DEV-T2-0034,1,E5,,right citation but answer missed keywords ['dismissed']
+M0+A0,2026,DEV-T3-0042,5,E7,,said not sure; gold ['PPC-338E'] was in the documents seen
+M0+A0,13,DEV-T4-0070,4,E2,,wrong amendment year; expected ['1964']
+M0+A0,2026,DEV-T5-0091,1,E6,E5,answered instead of abstaining; cited ['CPC-113']
+M0+A0,42,DEV-T1-0010,1,E1,E5,"gold ['PPC-332'] not retrieved; bot cited ['PPC-336B', 'PPC-337G', 'PPC-337I', 'PPC-337J', 'PPC-397']"
+M0+A0,13,DEV-T2-0033,1,E5,,right citation but answer missed keywords ['302']
+M0+A0,42,DEV-T3-0048,5,E3,E7,needed turn [1]; gold ['TPA-116'] never seen; said not sure
+M0+A0,42,DEV-T4-0076,5,E7,,said not sure; gold ['PPC-376A'] was in the documents seen
+M0+A0,42,DEV-T5-0091,1,E6,E5,answered instead of abstaining; cited ['CPC-113']
+M0+A0,2026,DEV-T1-0002,1,E5,,gold ['TPA-63'] was retrieved but bot cited ['TPA-70']
+M0+A0,13,DEV-T2-0023,1,E5,,"right citation but answer missed keywords ['17', '365']"
+M0+A0,42,DEV-T3-0056,4,E7,,said not sure; gold ['AA-33'] was in the documents seen
+M0+A0,42,DEV-T4-0061,4,E7,,said not sure; gold ['PPC-17'] was in the documents seen
+M0+A0,13,DEV-T5-0091,1,E6,E5,answered instead of abstaining; cited ['CPC-113']
+M0+A1,13,DEV-T1-0010,1,E1,,gold ['PPC-332'] not retrieved; bot cited nothing
+M0+A1,2026,DEV-T2-0027,1,E5,,"right citation but answer missed keywords ['21', '467']"
+M0+A1,42,DEV-T3-0054,5,E3,,needed turn [1]; gold ['PPC-124A'] never seen; answered without citation
+M0+A1,13,DEV-T4-0069,4,E2,,wrong amendment year; expected ['2001']
+M0+A1,42,DEV-T1-0002,1,E5,,gold ['TPA-63'] was retrieved but bot cited ['TPA-70']
+M0+A1,13,DEV-T2-0034,1,E5,,right citation but answer missed keywords ['dismissed']
+M0+A1,42,DEV-T3-0050,4,E3,E5,needed turn [1]; gold ['TPA-135'] never seen; answered ['TPA-12']
+M0+A1,42,DEV-T4-0078,4,E2,,wrong amendment year; expected ['1997']
+M0+A1,2026,DEV-T1-0010,1,E1,,gold ['PPC-332'] not retrieved; bot cited nothing
+M0+A1,42,DEV-T2-0023,1,E5,,"right citation but answer missed keywords ['17', '365']"
+M0+A1,42,DEV-T3-0060,5,E3,,needed turn [1]; gold ['PPC-107'] never seen; answered without citation
+M0+A1,2026,DEV-T4-0076,5,E3,E5,needed turn [1]; gold ['PPC-376A'] never seen; answered ['PPC-171I']
+M0+A1,13,DEV-T1-0002,1,E5,,gold ['TPA-63'] was retrieved but bot cited ['TPA-70']
+M0+A1,2026,DEV-T2-0038,1,E5,,"right citation but answer missed keywords ['489', '506']"
+M0+A1,2026,DEV-T3-0058,5,E3,E5,needed turn [1]; gold ['TPA-63'] never seen; answered ['TPA-77']
+M3+A0,13,DEV-T1-0002,1,E5,,gold ['TPA-63'] was retrieved but bot cited ['TPA-70']
+M3+A0,42,DEV-T2-0033,1,E5,,gold ['SHC-149333'] was retrieved but bot cited nothing
+M3+A0,42,DEV-T1-0002,1,E5,,gold ['TPA-63'] was retrieved but bot cited ['TPA-70']
+M3+A0,13,DEV-T2-0030,1,E4,,memory said 'Provisions considered: none listed' (empty corpus metadata) and the model trusted it over the judgment text
+M3+A0,2026,DEV-T1-0002,1,E5,,gold ['TPA-63'] was retrieved but bot cited ['TPA-70']
+M3+A0,2026,DEV-T2-0037,1,E4,,memory said 'Provisions considered: none listed' (empty corpus metadata) and the model trusted it over the judgment text
+M3+A0,2026,DEV-T2-0029,1,E5,,gold ['SHC-142008'] was retrieved but bot cited nothing
+M3+A0,42,DEV-T2-0023,1,E5,,"right citation but answer missed keywords ['17', '365']"
+M3+A0,42,DEV-T2-0028,1,E5,,right citation but answer missed keywords ['302']
+M3+A0,2026,DEV-T2-0027,1,E5,,gold ['SHC-103928'] was retrieved but bot cited nothing
+M3+A0,42,DEV-T2-0037,1,E4,,memory said 'Provisions considered: none listed' (empty corpus metadata) and the model trusted it over the judgment text
+M3+A0,13,DEV-T2-0029,1,E5,,gold ['SHC-142008'] was retrieved but bot cited nothing
+M3+A0,42,DEV-T2-0030,1,E4,,memory said 'Provisions considered: none listed' (empty corpus metadata) and the model trusted it over the judgment text
+M3+A0,2026,DEV-T2-0030,1,E4,,memory said 'Provisions considered: none listed' (empty corpus metadata) and the model trusted it over the judgment text
+M3+A0,42,DEV-T2-0029,1,E5,,gold ['SHC-142008'] was retrieved but bot cited nothing
+M3+A1,2026,DEV-T1-0002,1,E5,,gold ['TPA-63'] was retrieved but bot cited ['TPA-70']
+M3+A1,2026,DEV-T2-0027,1,E5,,"right citation but answer missed keywords ['21', '467']"
+M3+A1,2026,DEV-T3-0058,5,E4,E5,gold ['TPA-63'] was available but bot cited ['TPA-70']
+M3+A1,2026,DEV-T4-0071,5,E2,,wrong amendment year; expected ['1981']
+M3+A1,42,DEV-T1-0002,1,E5,,gold ['TPA-63'] was retrieved but bot cited ['TPA-70']
+M3+A1,2026,DEV-T2-0033,1,E5,,right citation but answer missed keywords ['302']
+M3+A1,13,DEV-T3-0051,5,E4,E5,gold ['PPC-65'] was available but bot cited nothing
+M3+A1,42,DEV-T4-0066,4,E2,E5,wrong amendment year; expected ['1929']
+M3+A1,13,DEV-T1-0002,1,E5,,gold ['TPA-63'] was retrieved but bot cited ['TPA-70']
+M3+A1,2026,DEV-T2-0037,1,E5,,right citation but answer missed keywords ['468']
+M3+A1,42,DEV-T3-0058,5,E4,E5,gold ['TPA-63'] was available but bot cited ['TPA-70']
+M3+A1,2026,DEV-T4-0074,4,E2,,wrong amendment year; expected ['2023']
+M3+A1,13,DEV-T2-0038,1,E5,,"right citation but answer missed keywords ['489', '506']"
+M3+A1,13,DEV-T3-0058,5,E4,E5,gold ['TPA-63'] was available but bot cited ['TPA-70']
+M3+A1,42,DEV-T4-0070,4,E2,,wrong amendment year; expected ['1964']

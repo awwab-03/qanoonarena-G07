@@ -13,3 +13,4 @@ report/*.log
 report/*.out
 logs/
 *.lock
+traces_duplicates/
