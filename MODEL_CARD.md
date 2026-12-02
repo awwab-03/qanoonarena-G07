@@ -45,8 +45,21 @@ Training loss (completion tokens only): 1.26 at step 10, 0.29 at step 30, about 
 ## Results on the practice set (mean of 3 seeds)
 | Version | Score | Accuracy | Citation F1 |
 | --- | --- | --- | --- |
-| M0+A0 | TBD | | |
-| M0+A1 | TBD | | |
+| M0+A0 | 62.36 [55.08, 69.36] | 0.65 | 0.52 |
+| M0+A1 | 60.92 [55.44, 66.31] | 0.55 | 0.50 |
+| M3+A0 | 95.95 [93.18, 98.17] | 0.92 | 0.94 |
+| M3+A1 | 93.66 [89.81, 96.78] | 0.89 | 0.95 |
+
+Training effect (harness.summarize, paired bootstrap): −1.81 points, 95 % CI [−5.55, +1.85].
+What changed: abstain F1 0.62 → 1.00 (the adapter learned when to say "I am not sure"), but
+accuracy on memory turns fell (memory recall 0.32 → 0.12 without memory), because the SFT prompts
+(M0 format) often lack the section a T3/T4 answer names, so the adapter learned to name sections
+from its weights.
 
 ## Known failure cases
-TBD after the dev runs (from ERRORS.csv).
+From `ERRORS.csv` and the traces (practice set):
+
+1. **E5/E3 — DEV-T3-0051, M3+A1 seed 13.** Gold PPC-65 is in memory, but the model answers "Section 161 of the Pakistan Penal Code (Punishment for abetting mutiny) applies"; the ungrounded citation is dropped by the citation monitor, the answer stays wrong.
+2. **E4/E5 — DEV-T4-0074, M3+A1 seed 13.** Asked about CPC-96 (keyword 2023), the model answers about "section 139 of the Pakistan Penal Code" with the 1972 Law Reforms note: a memorised training answer overrides memory.
+3. **E3 — DEV-T3-0042, M0+A1 seed 13.** Needs the topic from turn 1 (gold PPC-338E); without memory the adapter answers confidently with no citation instead of abstaining.
+4. **E2 — DEV-T4-0077, M0+A1 seed 2026.** Wrong amendment year (expected 1929).
