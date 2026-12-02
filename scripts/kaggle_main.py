@@ -123,11 +123,28 @@ def main():
     for f in ("leakage_check.txt",):
         if Path(f).exists():
             shutil.copy2(f, OUT / f)
-    t1 = threading.Thread(target=gpu1_chain, daemon=True)
-    t1.start()
-    t0 = threading.Thread(target=sched, args=("0", A0 + A1, 9.0, "sched_gpu0.log", 2), daemon=True)
-    t0.start()
-    say("started: GPU1 training chain, GPU0 scheduler")
+    ovr = ROOT / "control" / "session_jobs.txt"
+    if ovr.exists():   # follow-up / parallel session: run only the listed jobs, never train
+        jobs = ovr.read_text().split()
+        hours = float(os.environ.get("G07_HOURS", "9.5"))
+        say(f"job-list mode ({len(jobs)} jobs from control/session_jobs.txt), no training")
+
+        def adapter_poll():
+            while not (ROOT / "adapters/a1/training_info.json").exists():
+                if fetch_adapter():
+                    shutil.copytree("adapters/a1", OUT / "adapter_a1", dirs_exist_ok=True)
+                    break
+                time.sleep(300)
+        threading.Thread(target=adapter_poll, daemon=True).start()
+        t0 = threading.Thread(target=sched, args=("0", jobs, hours, "sched_gpu0.log", 2), daemon=True)
+        t1 = threading.Thread(target=sched, args=("1", jobs, hours, "sched_gpu1.log", 2), daemon=True)
+        t0.start(); time.sleep(5); t1.start()
+    else:
+        t1 = threading.Thread(target=gpu1_chain, daemon=True)
+        t1.start()
+        t0 = threading.Thread(target=sched, args=("0", A0 + A1, 9.0, "sched_gpu0.log", 2), daemon=True)
+        t0.start()
+        say("started: GPU1 training chain, GPU0 scheduler")
     seen = {}
     last_status = 0.0
     while t0.is_alive() or t1.is_alive():
