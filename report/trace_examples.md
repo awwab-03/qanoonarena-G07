@@ -35,3 +35,12 @@ our memory rendered that as "none listed", and the model trusted memory over the
 Fix (not applied, code frozen for the runs): omit the field when it is empty.
 Also visible in memory_write: the judgment's decision date was stored as the matter date
 (`matter-occurred_on->2017-05-05`), a harmless but wrong edge.
+
+## Training side effect (M3+A1, dev seed 13): 93.3 vs 96.1 for M3+A0
+SFT data is built with the M0 prompt, where T3/T4 questions often lack the needed section in
+DOCUMENTS/MEMORY but the target answer still names it. The adapter therefore learned to name a
+section from its own weights. With M3 the right section is in memory, yet the trained model
+sometimes overrides it:
+- DEV-T3-0051 (gold PPC-65): "Section 161 of the Pakistan Penal Code ... (Punishment for abetting mutiny) applies." citation dropped by cite_check (ungrounded) → E5.
+- DEV-T4-0074 (gold CPC-96, keyword 2023): answers about "section 139 of the Pakistan Penal Code" with the 1972 Law Reforms note → E4/E5.
+- DEV-T3-0058 / DEV-T1-0002 (gold TPA-63): cites TPA-70; both sections share the title "Accession to mortgaged property" in the corpus, so the title link cannot separate them (ambiguous gold).

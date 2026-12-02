@@ -6,7 +6,7 @@
 | Download link (Hugging Face) | https://huggingface.co/AwwabAamir/qanoonarena-G07-A1 (private: shared with the instructor on request; also in the Kaggle output `g07/adapter_a1/`) |
 | Base model | Qwen/Qwen3-4B-Instruct-2507 (from harness/config.yaml) |
 | Method | QLoRA SFT (4-bit NF4 base, LoRA on q,k,v,o,gate,up,down projections) |
-| Adapter hash (from the run manifest `adapter_hash`) | `TBD_HASH` |
+| Adapter hash (from the run manifest `adapter_hash`) | `a17e86fd11d7` |
 
 ## Training data
 | Item | Value |
