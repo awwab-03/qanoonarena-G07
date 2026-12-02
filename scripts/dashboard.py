@@ -94,9 +94,12 @@ def main():
                 caught[cfgid][0] += 1
                 caught[cfgid][1] += int(s["attributes"].get("n_ungrounded", 0) or 0)
 
+    for c in configs:
+        n, k = caught.get(c, [0, 0])
+        table[c]["dropped_per_100_turns"] = [100 * k / n] if n else [0]
     charts = []
     panels = [("score", "Composite score (0-100)"), ("tokens_per_turn", "Tokens per turn"),
-              ("latency_p50_ms", "Median latency (ms)"), ("ungrounded_rate", "Turns with ungrounded citation (after monitor)")]
+              ("latency_p50_ms", "Median latency (ms)"), ("dropped_per_100_turns", "Wrong citations dropped by monitor / 100 turns")]
     fig, axes = plt.subplots(1, 4, figsize=(17, 3.6))
     colors = ["#8c8c8c", "#2f6fb0", "#d08a2e", "#3a8f4a"]
     for ax, (m, title) in zip(axes, panels):
@@ -111,6 +114,7 @@ def main():
         for i, mu in enumerate(means):
             ax.text(i, mu, f"{mu:.2f}" if mu < 10 else f"{mu:.0f}", ha="center", va="bottom", fontsize=8)
     charts.append(fig_png(fig))
+    fig.savefig(Path(a.out).with_suffix("").as_posix() + "_overview.png", dpi=130, bbox_inches="tight")
     plt.close(fig)
 
     if any(table[c]["accuracy"] for c in configs):
@@ -126,6 +130,7 @@ def main():
         ax.legend(fontsize=8, ncol=4)
         ax.set_title("Score components (mean of seeds)", fontsize=10)
         charts.append(fig_png(fig))
+        fig.savefig(Path(a.out).with_suffix("").as_posix() + "_components.png", dpi=130, bbox_inches="tight")
         plt.close(fig)
 
     rows_html = ""
