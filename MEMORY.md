@@ -119,3 +119,10 @@ retriever only sees "Which law applies, and can I file an FIR?", which does not 
 The fix would be to put the matter note into the retrieval hint, or to map everyday words
 ("took", "stole") to offence titles. We did not change it after the runs started, so that all
 results come from the same code.
+
+## 6. Measured effect (practice set, 3 seeds) and the memory experiment
+M0+A0 62.36 → M3+A0 95.95 (memory effect +33.30, 95 % CI [+27.19, +39.16]); memory recall
+0.32 → 1.00; tokens per turn 1697 → 1428. Memory experiment (`QA_M3_LINK=0`, M3+A1 seed 13):
+without any link to corpus metadata the score is 92.95 vs 93.30 for full M3, with 22 instead of
+112 memory tokens per turn — the gain comes from remembering the user's earlier turns and
+feeding them to retrieval, not from metadata look-ups (results under `results/G07X_*`).
